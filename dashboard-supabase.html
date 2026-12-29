@@ -195,6 +195,12 @@ footer{color:var(--muted); font-size:0.74rem; padding-block:24px 32px; border-to
 .insumo-select-opt{padding:8px 12px; font-size:0.84rem; cursor:pointer;}
 .insumo-select-opt:hover, .insumo-select-opt.active{background:var(--grid);}
 .insumo-select-empty{padding:10px 12px; font-size:0.82rem; color:var(--muted);}
+.insumo-select-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;}
+.insumo-select-chips:empty{margin-bottom:0;}
+.insumo-chip{display:inline-flex; align-items:center; gap:6px; background:var(--brand-red); color:#fff; border-radius:999px; padding:4px 6px 4px 12px; font-size:0.8rem; font-weight:600;}
+.insumo-chip button{display:flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; border:none; background:rgba(255,255,255,0.25); color:#fff; cursor:pointer; font-size:0.78rem; line-height:1; padding:0;}
+.insumo-chip button:hover{background:rgba(255,255,255,0.45);}
+.insumo-select-opt.selected{background:var(--grid); opacity:0.5; pointer-events:none;}
 .it-title{display:flex; align-items:center; gap:10px;}
 .it-badge{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:var(--brand-red); color:#fff; flex:none;}
 .insumo-trend-legend{display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:8px; font-size:0.78rem; color:var(--text-secondary);}
@@ -465,11 +471,13 @@ tr.da-sub[hidden]{display:none;}
       <button class="chip" id="btnTendVerProveedor" type="button">Por proveedor</button>
     </div>
     <div class="insumo-select-wrap" id="insumoTendenciaWrap">
-      <input type="text" id="insumoTendenciaInput" class="insumo-select-input" placeholder="Escribe para buscar un insumo (bienes)…" autocomplete="off">
+      <div class="insumo-select-chips" id="insumoTendenciaChips"></div>
+      <input type="text" id="insumoTendenciaInput" class="insumo-select-input" placeholder="Escribe para buscar insumos (bienes)… puedes elegir varios" autocomplete="off">
       <div class="insumo-select-panel" id="insumoTendenciaPanel" hidden></div>
     </div>
     <div class="insumo-select-wrap" id="proveedorTendenciaWrap" hidden>
-      <input type="text" id="proveedorTendenciaInput" class="insumo-select-input" placeholder="Escribe para buscar proveedor…" autocomplete="off">
+      <div class="insumo-select-chips" id="proveedorTendenciaChips"></div>
+      <input type="text" id="proveedorTendenciaInput" class="insumo-select-input" placeholder="Escribe para buscar proveedores… puedes elegir varios" autocomplete="off">
       <div class="insumo-select-panel" id="proveedorTendenciaPanel" hidden></div>
     </div>
     <div id="insumoTendenciaBody">
@@ -1332,8 +1340,8 @@ tr.da-sub[hidden]{display:none;}
 
   // ---------------- Tendencia de compra por insumo (bienes): item seleccionable, línea por proveedor ----------------
   var insumoItemList = [];
-  var insumoSelected = null;
-  var proveedorSelected = null;
+  var insumoSelected = [];
+  var proveedorSelected = [];
   var tendVerPor = 'insumo';
 
   function buildInsumoItemList(){
@@ -1352,29 +1360,54 @@ tr.da-sub[hidden]{display:none;}
     return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
   }
 
-  function wireSearchSelect(inputId, panelId, getList, onPick){
+  function wireSearchSelect(inputId, panelId, chipsId, getList, getSelected, onChange){
     var input = document.getElementById(inputId);
     var panel = document.getElementById(panelId);
+    var chips = document.getElementById(chipsId);
+
+    function renderChips(){
+      var selected = getSelected();
+      chips.innerHTML = selected.map(function(val){
+        return '<span class="insumo-chip">'+esc(val)+'<button type="button" data-val="'+esc(val)+'" aria-label="Quitar">✕</button></span>';
+      }).join('');
+    }
 
     function showMatches(q){
       var list = getList();
+      var selected = getSelected();
       var query = q.trim().toLowerCase();
       var matches = query ? list.filter(function(it){ return it.toLowerCase().indexOf(query) >= 0; }) : list;
       matches = matches.slice(0, 50);
       panel.innerHTML = matches.length
-        ? matches.map(function(it){ return '<div class="insumo-select-opt">'+esc(it)+'</div>'; }).join('')
+        ? matches.map(function(it){
+            var isSel = selected.indexOf(it) !== -1;
+            return '<div class="insumo-select-opt'+(isSel?' selected':'')+'" data-val="'+esc(it)+'">'+esc(it)+(isSel?' ✓':'')+'</div>';
+          }).join('')
         : '<div class="insumo-select-empty">Sin resultados.</div>';
       panel.hidden = false;
     }
 
+    renderChips();
     input.addEventListener('focus', function(){ showMatches(input.value); });
     input.addEventListener('input', function(){ showMatches(input.value); });
     panel.addEventListener('click', function(ev){
       var opt = ev.target.closest('.insumo-select-opt');
-      if(!opt) return;
-      input.value = opt.textContent;
-      panel.hidden = true;
-      onPick(opt.textContent);
+      if(!opt || opt.classList.contains('selected')) return;
+      var selected = getSelected();
+      selected.push(opt.getAttribute('data-val'));
+      input.value = '';
+      renderChips();
+      showMatches('');
+      onChange(selected);
+    });
+    chips.addEventListener('click', function(ev){
+      var btn = ev.target.closest('button[data-val]');
+      if(!btn) return;
+      var selected = getSelected();
+      var idx = selected.indexOf(btn.getAttribute('data-val'));
+      if(idx !== -1) selected.splice(idx, 1);
+      renderChips();
+      onChange(selected);
     });
     document.addEventListener('click', function(ev){
       if(!ev.target.closest('#'+inputId.replace('Input','Wrap'))) panel.hidden = true;
@@ -1383,11 +1416,11 @@ tr.da-sub[hidden]{display:none;}
 
   function wireInsumoTendenciaSelect(){
     insumoItemList = buildInsumoItemList();
-    wireSearchSelect('insumoTendenciaInput', 'insumoTendenciaPanel', function(){ return insumoItemList; }, function(val){
+    wireSearchSelect('insumoTendenciaInput', 'insumoTendenciaPanel', 'insumoTendenciaChips', function(){ return insumoItemList; }, function(){ return insumoSelected; }, function(val){
       insumoSelected = val;
       renderInsumoTendencia();
     });
-    wireSearchSelect('proveedorTendenciaInput', 'proveedorTendenciaPanel', buildProveedorBienesList, function(val){
+    wireSearchSelect('proveedorTendenciaInput', 'proveedorTendenciaPanel', 'proveedorTendenciaChips', buildProveedorBienesList, function(){ return proveedorSelected; }, function(val){
       proveedorSelected = val;
       renderInsumoTendencia();
     });
@@ -1415,12 +1448,12 @@ tr.da-sub[hidden]{display:none;}
     var body = document.getElementById('insumoTendenciaBody');
     var porInsumo = tendVerPor === 'insumo';
     var seleccion = porInsumo ? insumoSelected : proveedorSelected;
-    if(!seleccion){
-      body.innerHTML = '<div style="font-size:0.84rem; color:var(--muted); padding:8px 2px;">Elige '+(porInsumo?'un insumo':'un proveedor')+' arriba para ver su tendencia de compra.</div>';
+    if(!seleccion.length){
+      body.innerHTML = '<div style="font-size:0.84rem; color:var(--muted); padding:8px 2px;">Elige uno o varios '+(porInsumo?'insumos':'proveedores')+' arriba para ver su tendencia de compra.</div>';
       return;
     }
     var rows = DETAIL.filter(function(r){
-      var okSel = porInsumo ? (r.it === seleccion) : (r.pr === seleccion);
+      var okSel = porInsumo ? (seleccion.indexOf(r.it) !== -1) : (seleccion.indexOf(r.pr) !== -1);
       return okSel && r.es !== 'Anulado' && (!GFILTER.empresa || r.em === GFILTER.empresa);
     });
     if(!rows.length){
@@ -1460,20 +1493,23 @@ tr.da-sub[hidden]{display:none;}
 
     var otrosLabel = porInsumo ? (otrosCount+' proveedor(es)') : (otrosCount+' insumo(s)');
     body.innerHTML =
-      '<div style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:10px;">'+esc(seleccion)+' · <b class="num">'+totalCantidad.toLocaleString('es-CO',{maximumFractionDigits:1})+'</b> '+esc(unidad)+' comprados en total · '+otrosLabel+unidadNota+'</div>'+
+      '<div style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:10px;">'+esc(seleccion.join(', '))+' · <b class="num">'+totalCantidad.toLocaleString('es-CO',{maximumFractionDigits:1})+'</b> '+esc(unidad)+' comprados en total · '+otrosLabel+unidadNota+'</div>'+
       '<div class="table-scroll"><table class="matrix-table" id="insumoAnioTable"></table></div>';
 
-    renderInsumoFilteredTable(rowsVista, unidad, porInsumo);
+    renderInsumoFilteredTable(rowsVista, unidad, porInsumo, seleccion.length > 1);
   }
 
-  function renderInsumoFilteredTable(rowsVista, unidad, porInsumo){
+  function renderInsumoFilteredTable(rowsVista, unidad, porInsumo, showSelCol){
     var colLabel = porInsumo ? 'Proveedor' : 'Insumo';
+    var selColLabel = porInsumo ? 'Insumo' : 'Proveedor';
     var sorted = rowsVista.slice().sort(function(a,b){ return a.f < b.f ? 1 : (a.f > b.f ? -1 : 0); });
     var trs = sorted.map(function(r){
       var precioUnit = r.co ? (r.vn/r.co) : 0;
       var mes = r.f ? (MES_ABBR[parseInt(r.f.slice(5,7),10)-1]+' '+r.f.slice(0,4)) : '—';
       var colVal = porInsumo ? r.pr : r.it;
+      var selColVal = porInsumo ? r.it : r.pr;
       return '<tr>'+
+        (showSelCol ? '<td class="t">'+esc(selColVal)+'</td>' : '')+
         '<td class="t">'+esc(r.f||'—')+'</td>'+
         '<td class="t">'+esc(mes)+'</td>'+
         '<td class="t">'+esc(colVal)+'</td>'+
@@ -1496,13 +1532,13 @@ tr.da-sub[hidden]{display:none;}
     }).join(' + ');
     var valorTotalTxt = '$'+totalValor.toLocaleString('es-CO',{maximumFractionDigits:0});
 
-    var tfoot = '<tfoot><tr><td class="t" colspan="3">total</td>'+
+    var tfoot = '<tfoot><tr><td class="t" colspan="'+(showSelCol?4:3)+'">total</td>'+
       '<td class="num">'+cantidadTotalTxt+'</td>'+
       '<td></td>'+
       '<td class="num">'+valorTotalTxt+'</td></tr></tfoot>';
 
     var tbl = document.getElementById('insumoAnioTable');
-    tbl.innerHTML = '<thead><tr><th class="t">Fecha</th><th class="t">Mes</th><th class="t">'+colLabel+'</th><th>Cantidad</th><th>Precio unitario</th><th>Valor total</th></tr></thead><tbody>'+trs+'</tbody>'+tfoot;
+    tbl.innerHTML = '<thead><tr>'+(showSelCol?'<th class="t">'+selColLabel+'</th>':'')+'<th class="t">Fecha</th><th class="t">Mes</th><th class="t">'+colLabel+'</th><th>Cantidad</th><th>Precio unitario</th><th>Valor total</th></tr></thead><tbody>'+trs+'</tbody>'+tfoot;
   }
 
 
