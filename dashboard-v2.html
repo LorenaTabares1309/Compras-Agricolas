@@ -329,7 +329,8 @@ tr.da-sub[hidden]{display:none;}
 <header class="top">
   <div class="title-row">
     <div class="brand">
-      <img class="brand-logo" src="logo-castilla.png" alt="Castilla Agrícola" width="44" height="44">
+      <img id="logoCastilla" class="brand-logo" src="logo-castilla.png" alt="Castilla Agrícola" width="44" height="44">
+      <img id="logoRiopaila" class="brand-logo" src="logo-riopaila.png" alt="Riopaila Agrícola" width="44" height="44" style="display:none">
       <div>
         <h1>Compras &amp; Abastecimiento <span id="empresaTitle" style="color:var(--brand-red)">· Castilla Agrícola S.A.</span></h1>
         <p class="lede">¿En qué, con quién y cuánto estamos comprando, y dónde está el riesgo de abastecimiento?</p>
@@ -1477,7 +1478,20 @@ tr.da-sub[hidden]{display:none;}
   // ---------------- Master render: one pass driven by GFILTER ----------------
   function updateEmpresaTitle(){
     var map = { "Castilla Agrícola": "· Castilla Agrícola S.A.", "Riopaila Agrícola": "· Riopaila Agrícola S.A." };
-    document.getElementById('empresaTitle').textContent = map[GFILTER.empresa] || "· Castilla y Riopaila Agrícola";
+    document.getElementById('empresaTitle').textContent = map[GFILTER.empresa] || "· Riopaila Agrícola S.A. y Castilla Agrícola S.A.";
+
+    var logoCastilla = document.getElementById('logoCastilla');
+    var logoRiopaila = document.getElementById('logoRiopaila');
+    if(GFILTER.empresa === "Riopaila Agrícola"){
+      logoCastilla.style.display = "none";
+      logoRiopaila.style.display = "";
+    } else if(GFILTER.empresa === "Castilla Agrícola"){
+      logoCastilla.style.display = "";
+      logoRiopaila.style.display = "none";
+    } else {
+      logoCastilla.style.display = "";
+      logoRiopaila.style.display = "";
+    }
   }
 
   function renderAll(){
