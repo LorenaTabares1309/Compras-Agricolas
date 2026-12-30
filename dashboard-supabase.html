@@ -1725,6 +1725,7 @@ tr.da-sub[hidden]{display:none;}
     return {
       monthlyAvg: monthlyAvg,
       proveedoresCount: proveedores.size,
+      proveedoresList: Array.from(proveedores).sort(),
       lineasCount: rows.length,
       kpiMin: kpiVals.length?Math.min.apply(null,kpiVals):0,
       kpiMax: kpiVals.length?Math.max.apply(null,kpiVals):0,
@@ -1740,6 +1741,9 @@ tr.da-sub[hidden]{display:none;}
     });
     var kpiPrincipalNombre = dataset.series.find(function(s){return s.key===dataset.kpiPrincipal;}).nombre;
     tiles.push({label:"Rango precio "+kpiPrincipalNombre, value: fmtCOP.format(agg.kpiMin)+' – '+fmtCOP.format(agg.kpiMax), sub:"mín – máx registrado"});
+    if(agg.proveedoresList && agg.proveedoresList.length){
+      tiles.push({label:"Proveedor(es)", value: agg.proveedoresList.join(', '), sub: agg.proveedoresList.length+' proveedor(es) en el año'});
+    }
     tiles.push({label:"Compras registradas", value: agg.lineasCount.toLocaleString('es-CO'), sub: agg.lineasCount.toLocaleString('es-CO')+' líneas · '+agg.proveedoresCount+' proveedores'});
     if(agg.cantidadTotal){
       tiles.push({label:"Cantidad total comprada", value: Math.round(agg.cantidadTotal).toLocaleString('es-CO')+' kg', sub:"acumulado 2026"});
