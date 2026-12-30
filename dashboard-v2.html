@@ -1787,8 +1787,13 @@ tr.da-sub[hidden]{display:none;}
       });
       if(!pts.length) return;
       parts.push('<path d="'+pathD+'" fill="none" stroke="'+s.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
-      pts.forEach(function(p){
+      pts.forEach(function(p, pi){
         parts.push('<circle class="ipt" data-key="'+s.key+'" data-mi="'+p.mi+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" fill="'+s.color+'" stroke="var(--surface)" stroke-width="1.2" style="cursor:pointer"/>');
+        if(pi < pts.length-1){
+          var above = pi % 2 === 0;
+          var ty = above ? p.y-8 : p.y+14;
+          parts.push('<text x="'+p.x.toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="8" font-weight="700" fill="'+s.color+'" text-anchor="middle" font-family="JetBrains Mono, monospace" paint-order="stroke" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round">'+fmtPrecio(p.v)+'</text>');
+        }
       });
       var last = pts[pts.length-1];
       endLabels.push({x:last.x, y:last.y, color:s.color, text: fmtPrecio(last.v)});
