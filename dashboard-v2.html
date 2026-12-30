@@ -247,7 +247,9 @@ header.top{padding-block:14px 12px;}
 .kpi-destacado{--kpi-c:var(--brand-red) !important; background:linear-gradient(135deg, rgba(209,17,23,0.09), var(--surface) 60%); border:1.5px solid var(--brand-red); box-shadow:0 2px 10px rgba(209,17,23,0.2);}
 .kpi-destacado .label{color:var(--brand-red);}
 .kpi-destacado .value{font-size:2rem; color:var(--brand-red);}
-.kpi .value.kpi-lista{font-size:0.82rem; font-weight:600; line-height:1.5; letter-spacing:0;}
+.kpi .value.kpi-lista{font-size:0.78rem; font-weight:400; line-height:1.4; letter-spacing:0;}
+.kpi-ul{list-style:disc; margin:0; padding-left:1.1em;}
+.kpi-ul li{margin-bottom:2px;}
 
 /* Tarjetas y títulos de sección */
 .card{border-radius:12px; box-shadow:0 1px 2px rgba(11,11,11,0.05); padding:18px;}
@@ -1710,14 +1712,17 @@ tr.da-sub[hidden]{display:none;}
     var kpiPrincipalNombre = dataset.series.find(function(s){return s.key===dataset.kpiPrincipal;}).nombre;
     tiles.push({label:"Rango precio "+kpiPrincipalNombre, value: fmtCOP.format(agg.kpiMin)+' – '+fmtCOP.format(agg.kpiMax), sub:"mín – máx registrado"});
     if(agg.proveedoresList && agg.proveedoresList.length){
-      tiles.push({label:"Proveedor(es)", value: agg.proveedoresList.join(', '), sub: agg.proveedoresList.length+' proveedor(es) en el año', lista:true});
+      tiles.push({label:"Proveedor(es)", valueLista: agg.proveedoresList, sub: agg.proveedoresList.length+' proveedor(es) en el año', lista:true});
     }
     tiles.push({label:"Compras registradas", value: agg.lineasCount.toLocaleString('es-CO'), sub: agg.lineasCount.toLocaleString('es-CO')+' líneas · '+agg.proveedoresCount+' proveedores'});
     if(agg.cantidadTotal){
       tiles.push({label:"Cantidad total comprada", value: Math.round(agg.cantidadTotal).toLocaleString('es-CO')+' kg', sub:"acumulado 2026"});
     }
     document.getElementById('insumosKpiGrid').innerHTML = tiles.map(function(t){
-      return '<div class="kpi'+(t.destacado?' kpi-destacado':'')+'"><div class="label">'+esc(t.label)+'</div><div class="value'+(t.lista?' kpi-lista':' num')+'">'+t.value+'</div><div class="sub">'+esc(t.sub)+'</div></div>';
+      var valueHtml = t.lista
+        ? '<ul class="kpi-ul">'+t.valueLista.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join('')+'</ul>'
+        : t.value;
+      return '<div class="kpi'+(t.destacado?' kpi-destacado':'')+'"><div class="label">'+esc(t.label)+'</div><div class="value'+(t.lista?' kpi-lista':' num')+'">'+valueHtml+'</div><div class="sub">'+esc(t.sub)+'</div></div>';
     }).join('');
   }
 
