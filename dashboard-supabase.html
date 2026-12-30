@@ -257,6 +257,9 @@ header.top{padding-block:14px 12px;}
 @media (max-width:900px){ #insumosKpiGrid{grid-template-columns:repeat(2, minmax(0,1fr));} }
 @media (max-width:380px){ #insumosKpiGrid{grid-template-columns:1fr;} }
 #insumosKpiGrid .kpi:nth-child(7){--kpi-c:var(--s2);}
+.kpi-destacado{--kpi-c:var(--brand-red) !important; background:linear-gradient(135deg, rgba(209,17,23,0.09), var(--surface) 60%); border:1.5px solid var(--brand-red); box-shadow:0 2px 10px rgba(209,17,23,0.2);}
+.kpi-destacado .label{color:var(--brand-red);}
+.kpi-destacado .value{font-size:2rem; color:var(--brand-red);}
 
 /* Tarjetas y títulos de sección */
 .card{border-radius:12px; box-shadow:0 1px 2px rgba(11,11,11,0.05); padding:18px;}
@@ -1663,18 +1666,18 @@ tr.da-sub[hidden]{display:none;}
 
   // Raw purchase lines from "Formulacion Mezcla Especial UREA + KCL Angela.xlsx" → hoja "Compras Mezcla" (Año 2026).
   var INSUMOS_FERT_ROWS = [
-    {mes:0, mezcla:2382,    urea:2470, ureaRecub:2470, kcl:1970, proveedor:"Nitrofer",   cantidad:210000},
-    {mes:1, mezcla:2260,    urea:2620, ureaRecub:2620, kcl:2260, proveedor:"AGSE",       cantidad:210000},
-    {mes:1, mezcla:2382,    urea:2450, ureaRecub:2450, kcl:2110, proveedor:"Nitrofer",   cantidad:210000},
-    {mes:2, mezcla:2473.16, urea:2790, ureaRecub:2790, kcl:2030, proveedor:"Ciamsa",     cantidad:70000},
-    {mes:2, mezcla:3496,    urea:4045, ureaRecub:4045, kcl:2295, proveedor:"Ciamsa",     cantidad:240000},
-    {mes:3, mezcla:3400,    urea:3600, ureaRecub:3600, kcl:2600, proveedor:"AGSE",       cantidad:70000},
-    {mes:3, mezcla:3160,    urea:3400, ureaRecub:3400, kcl:3050, proveedor:"Evoagro",    cantidad:70000},
-    {mes:3, mezcla:3160,    urea:3950, ureaRecub:3950, kcl:2700, proveedor:"AGSE",       cantidad:70000},
-    {mes:5, mezcla:2496,    urea:3300, ureaRecub:3300, kcl:2400, proveedor:"Precisagro", cantidad:140000},
-    {mes:8, mezcla:2640,    urea:2800, ureaRecub:2800, kcl:1930, proveedor:"Nitrofer",   cantidad:140000},
-    {mes:8, mezcla:2640,    urea:2800, ureaRecub:null, kcl:1930, proveedor:"Nitrofer",   cantidad:140000},
-    {mes:11, mezcla:2522,   urea:null, ureaRecub:2500, kcl:1780, proveedor:"Nitrofer",   cantidad:175000}
+    {mes:0, mezcla:2382,    urea:2470, ureaRecub:2470, kcl:1970, proveedor:"NITROFERT S.A.S",              cantidad:210000},
+    {mes:1, mezcla:2260,    urea:2620, ureaRecub:2620, kcl:2260, proveedor:"AGRICULTURA Y SERVICIOS S.A.S", cantidad:210000},
+    {mes:1, mezcla:2382,    urea:2450, ureaRecub:2450, kcl:2110, proveedor:"NITROFERT S.A.S",              cantidad:210000},
+    {mes:2, mezcla:2473.16, urea:2790, ureaRecub:2790, kcl:2030, proveedor:"C I DE AZUCARES Y MIELES S.A", cantidad:70000},
+    {mes:2, mezcla:3496,    urea:4045, ureaRecub:4045, kcl:2295, proveedor:"C I DE AZUCARES Y MIELES S.A", cantidad:240000},
+    {mes:3, mezcla:3400,    urea:3600, ureaRecub:3600, kcl:2600, proveedor:"AGRICULTURA Y SERVICIOS S.A.S", cantidad:70000},
+    {mes:3, mezcla:3160,    urea:3400, ureaRecub:3400, kcl:3050, proveedor:"EVOAGRO NUTRICION S.A.S.",     cantidad:70000},
+    {mes:3, mezcla:3160,    urea:3950, ureaRecub:3950, kcl:2700, proveedor:"AGRICULTURA Y SERVICIOS S.A.S", cantidad:70000},
+    {mes:5, mezcla:2496,    urea:3300, ureaRecub:3300, kcl:2400, proveedor:"PRECISAGRO S.A.S",             cantidad:140000},
+    {mes:8, mezcla:2640,    urea:2800, ureaRecub:2800, kcl:1930, proveedor:"NITROFERT S.A.S",              cantidad:140000},
+    {mes:8, mezcla:2640,    urea:2800, ureaRecub:null, kcl:1930, proveedor:"NITROFERT S.A.S",              cantidad:140000},
+    {mes:11, mezcla:2522,   urea:null, ureaRecub:2500, kcl:1780, proveedor:"NITROFERT S.A.S",              cantidad:175000}
   ];
 
   var INSUMOS_DATASETS = {
@@ -1754,7 +1757,7 @@ tr.da-sub[hidden]{display:none;}
   function renderInsumosKPIs(dataset, agg){
     var tiles = [];
     dataset.series.forEach(function(s){
-      tiles.push({label:"Precio prom. "+s.nombre.toUpperCase(), value: fmtCOP.format(Math.round(agg.avgOf(s.key))), sub:"por kilo"});
+      tiles.push({label:"Precio prom. "+s.nombre.toUpperCase(), value: fmtCOP.format(Math.round(agg.avgOf(s.key))), sub:"por kilo", destacado: s.key==='mezcla'});
     });
     var kpiPrincipalNombre = dataset.series.find(function(s){return s.key===dataset.kpiPrincipal;}).nombre;
     tiles.push({label:"Rango precio "+kpiPrincipalNombre, value: fmtCOP.format(agg.kpiMin)+' – '+fmtCOP.format(agg.kpiMax), sub:"mín – máx registrado"});
@@ -1766,7 +1769,7 @@ tr.da-sub[hidden]{display:none;}
       tiles.push({label:"Cantidad total comprada", value: Math.round(agg.cantidadTotal).toLocaleString('es-CO')+' kg', sub:"acumulado 2026"});
     }
     document.getElementById('insumosKpiGrid').innerHTML = tiles.map(function(t){
-      return '<div class="kpi"><div class="label">'+esc(t.label)+'</div><div class="value num">'+t.value+'</div><div class="sub">'+esc(t.sub)+'</div></div>';
+      return '<div class="kpi'+(t.destacado?' kpi-destacado':'')+'"><div class="label">'+esc(t.label)+'</div><div class="value num">'+t.value+'</div><div class="sub">'+esc(t.sub)+'</div></div>';
     }).join('');
   }
 
