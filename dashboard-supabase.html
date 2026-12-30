@@ -550,6 +550,13 @@ tr.da-sub[hidden]{display:none;}
     <button class="chip" id="btnControlQuimico" type="button">Control Químico</button>
   </div>
   <div class="kpi-grid" id="insumosKpiGrid"></div>
+  <div class="card" id="insumosDetalleView" style="margin-top:14px;">
+    <div class="section-head">
+      <h2 style="font-size:0.85rem">Detalle de compras — precio y proveedor</h2>
+      <span class="hint">cada fila es una compra registrada, con el proveedor que la vendió</span>
+    </div>
+    <div class="table-scroll"><table class="matrix-table" id="insumosDetalleTable"></table></div>
+  </div>
   <div class="card" id="insumosTrendView" style="margin-top:14px;">
     <div class="section-head">
       <h2 style="font-size:0.85rem">Evolución mensual de precio por kilo</h2>
@@ -2039,6 +2046,21 @@ tr.da-sub[hidden]{display:none;}
     document.getElementById('insumosSnapshotNote').textContent = dataset.nota + ' Donde hay compra registrada en el histórico, se muestra el precio de la última compra real en vez del costo de catálogo, comparado contra la compra del año anterior.';
   }
 
+  function renderInsumosDetalle(dataset){
+    var wrap = document.getElementById('insumosDetalleView');
+    if(!dataset || !dataset.rows || !dataset.rows.length){ wrap.style.display = 'none'; return; }
+    wrap.style.display = 'block';
+    var sorted = dataset.rows.slice().sort(function(a,b){ return a.mes - b.mes; });
+    var trs = sorted.map(function(r){
+      var tds = dataset.series.map(function(s){
+        return '<td class="num">'+(r[s.key]!=null ? fmtCOP.format(Math.round(r[s.key])) : '—')+'</td>';
+      }).join('');
+      return '<tr><td class="t">'+esc(MES_ABBR[r.mes])+'</td><td class="t">'+esc(r.proveedor)+'</td>'+tds+'<td class="num">'+(r.cantidad!=null ? Math.round(r.cantidad).toLocaleString('es-CO')+' kg' : '—')+'</td></tr>';
+    }).join('');
+    var head = '<th class="t">Mes</th><th class="t">Proveedor</th>'+dataset.series.map(function(s){ return '<th>'+esc(s.nombre)+'</th>'; }).join('')+'<th>Cantidad</th>';
+    document.getElementById('insumosDetalleTable').innerHTML = '<thead><tr>'+head+'</tr></thead><tbody>'+trs+'</tbody>';
+  }
+
   function renderInsumosCategoria(cat){
     var dataset = INSUMOS_DATASETS[cat];
     document.getElementById('btnFertilizacion').classList.toggle('active', cat==='fertilizacion');
@@ -2051,12 +2073,14 @@ tr.da-sub[hidden]{display:none;}
       document.getElementById('insumosChart').innerHTML = '';
       document.getElementById('insumosLegend').innerHTML = '';
       document.getElementById('insumosGapsNote').textContent = '';
+      document.getElementById('insumosDetalleView').style.display = 'none';
       return;
     }
     document.getElementById('insumosFuente').textContent = dataset.fuente;
     if(dataset.type === 'snapshot'){
       document.getElementById('insumosTrendView').style.display = 'none';
       document.getElementById('insumosSnapshotView').style.display = 'block';
+      document.getElementById('insumosDetalleView').style.display = 'none';
       renderInsumosSnapshot(dataset);
       return;
     }
@@ -2064,6 +2088,7 @@ tr.da-sub[hidden]{display:none;}
     document.getElementById('insumosSnapshotView').style.display = 'none';
     var agg = computeInsumosAgg(dataset);
     renderInsumosKPIs(dataset, agg);
+    renderInsumosDetalle(dataset);
     renderInsumosChart(dataset, agg);
   }
 
