@@ -574,6 +574,16 @@ tr.da-sub[hidden]{display:none;}
     <div class="legend-inline" id="insumosLegend"></div>
     <div class="hint" id="insumosGapsNote" style="margin-top:10px;"></div>
   </div>
+  <div class="card" id="insumosValorView" style="margin-top:14px;">
+    <div class="section-head">
+      <h2 style="font-size:0.85rem">Valor total comprado — Mezcla especial</h2>
+      <span class="hint">cantidad comprada × precio, por mes</span>
+    </div>
+    <div class="monthly-wrap">
+      <svg class="monthly-svg" id="insumosMezclaValorChart" viewBox="0 0 1000 240" preserveAspectRatio="none" style="height:240px"></svg>
+    </div>
+    <div class="hint" id="insumosMezclaValorNote" style="margin-top:10px;"></div>
+  </div>
   <div id="insumosSnapshotView" style="display:none; margin-top:14px;">
     <div class="section-head">
       <h2 style="font-size:0.85rem">Top insumos por último costo registrado</h2>
@@ -2061,6 +2071,62 @@ tr.da-sub[hidden]{display:none;}
     document.getElementById('insumosDetalleTable').innerHTML = '<thead><tr>'+head+'</tr></thead><tbody>'+trs+'</tbody>';
   }
 
+  function niceStep(raw){
+    var exp = Math.floor(Math.log10(raw));
+    var base = Math.pow(10, exp);
+    var f = raw/base;
+    var niceF = f<=1 ? 1 : (f<=2 ? 2 : (f<=5 ? 5 : 10));
+    return niceF*base;
+  }
+  function niceAxisZero(max){
+    if(max<=0) return {lo:0, hi:1, ticks:[0,1]};
+    var step = niceStep(max/4);
+    var hi = Math.ceil(max/step)*step;
+    var ticks = [];
+    for(var t=0; t<=hi+1e-6; t+=step) ticks.push(t);
+    return {lo:0, hi:hi, ticks:ticks};
+  }
+
+  function renderMezclaValorChart(dataset){
+    var wrap = document.getElementById('insumosValorView');
+    if(!dataset || !dataset.rows || !dataset.rows.length){ wrap.style.display = 'none'; return; }
+    var valorMensual = new Array(12).fill(0);
+    dataset.rows.forEach(function(r){
+      if(r.mezcla!=null && r.cantidad!=null) valorMensual[r.mes] += r.mezcla*r.cantidad;
+    });
+    var maxV = Math.max.apply(null, valorMensual);
+    if(!maxV){ wrap.style.display = 'none'; return; }
+    wrap.style.display = 'block';
+    var ax = niceAxisZero(maxV);
+    var W=1000, H=240, padL=70, padR=20, padB=24, padT=14;
+    var plotW = W-padL-padR, plotH = H-padT-padB, baseY = padT+plotH;
+    function yFor(v){ return padT + plotH*(1 - (v-ax.lo)/((ax.hi-ax.lo)||1)); }
+    var slot = plotW/12, barW = slot*0.55;
+    var parts = [];
+    ax.ticks.forEach(function(t){
+      var y = yFor(t);
+      parts.push('<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>');
+      parts.push('<text x="'+(padL-8)+'" y="'+(y+3).toFixed(1)+'" font-size="9" fill="var(--muted)" text-anchor="end" font-family="JetBrains Mono, monospace">'+compact(t)+'</text>');
+    });
+    parts.push('<line x1="'+padL+'" y1="'+baseY+'" x2="'+(W-padR)+'" y2="'+baseY+'" stroke="var(--axis)" stroke-width="1"/>');
+    for(var mi=0; mi<12; mi++){
+      var cx = padL + slot*mi + slot/2;
+      parts.push('<text x="'+cx.toFixed(1)+'" y="'+(H-7)+'" font-size="9" fill="var(--muted)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+MES_ABBR[mi]+'</text>');
+      var v = valorMensual[mi];
+      if(v>0){
+        var y = yFor(v), h = baseY-y, x0 = cx-barW/2;
+        parts.push('<rect x="'+x0.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="var(--s1)"><title>'+MES_NOMBRE[mi]+': '+compact(v)+'</title></rect>');
+        if(h>16) parts.push('<text x="'+cx.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--s1)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+compact(v)+'</text>');
+      }
+    }
+    document.getElementById('insumosMezclaValorChart').innerHTML = parts.join('');
+    var mesesSinCompra = [];
+    for(var m=0; m<12; m++) if(!valorMensual[m]) mesesSinCompra.push(MES_NOMBRE[m].toLowerCase());
+    document.getElementById('insumosMezclaValorNote').textContent = mesesSinCompra.length
+      ? 'Sin compras de Mezcla especial en '+mesesSinCompra.join(', ')+'.'
+      : '';
+  }
+
   function renderInsumosCategoria(cat){
     var dataset = INSUMOS_DATASETS[cat];
     document.getElementById('btnFertilizacion').classList.toggle('active', cat==='fertilizacion');
@@ -2074,6 +2140,7 @@ tr.da-sub[hidden]{display:none;}
       document.getElementById('insumosLegend').innerHTML = '';
       document.getElementById('insumosGapsNote').textContent = '';
       document.getElementById('insumosDetalleView').style.display = 'none';
+      document.getElementById('insumosValorView').style.display = 'none';
       return;
     }
     document.getElementById('insumosFuente').textContent = dataset.fuente;
@@ -2081,6 +2148,7 @@ tr.da-sub[hidden]{display:none;}
       document.getElementById('insumosTrendView').style.display = 'none';
       document.getElementById('insumosSnapshotView').style.display = 'block';
       document.getElementById('insumosDetalleView').style.display = 'none';
+      document.getElementById('insumosValorView').style.display = 'none';
       renderInsumosSnapshot(dataset);
       return;
     }
@@ -2090,6 +2158,7 @@ tr.da-sub[hidden]{display:none;}
     renderInsumosKPIs(dataset, agg);
     renderInsumosDetalle(dataset);
     renderInsumosChart(dataset, agg);
+    renderMezclaValorChart(dataset);
   }
 
   function wireInsumosToggle(){
