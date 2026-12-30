@@ -1830,11 +1830,11 @@ tr.da-sub[hidden]{display:none;}
     ax.ticks.forEach(function(t){
       var y = yFor(t);
       parts.push('<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>');
-      parts.push('<text x="'+(padL-8)+'" y="'+(y+3).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--text-secondary)" text-anchor="end" font-family="JetBrains Mono, monospace">'+fmtPrecio(t)+'</text>');
+      parts.push('<text x="'+(padL-8)+'" y="'+(y+3).toFixed(1)+'" font-size="10.5" font-weight="900" fill="var(--text-primary)" text-anchor="end" font-family="JetBrains Mono, monospace">'+fmtPrecio(t)+'</text>');
     });
     parts.push('<line x1="'+padL+'" y1="'+baseY+'" x2="'+(W-padR)+'" y2="'+baseY+'" stroke="var(--axis)" stroke-width="1"/>');
     for(var mi=0; mi<12; mi++){
-      parts.push('<text x="'+xFor(mi).toFixed(1)+'" y="'+(H-7)+'" font-size="9" font-weight="700" fill="var(--text-secondary)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+MES_ABBR[mi]+'</text>');
+      parts.push('<text x="'+xFor(mi).toFixed(1)+'" y="'+(H-7)+'" font-size="10.5" font-weight="900" fill="var(--text-primary)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+MES_ABBR[mi]+'</text>');
     }
 
     var endLabels = [];
