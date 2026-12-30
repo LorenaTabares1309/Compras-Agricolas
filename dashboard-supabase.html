@@ -2117,18 +2117,9 @@ tr.da-sub[hidden]{display:none;}
       parts.push('<text x="'+(padL-8)+'" y="'+(y+3).toFixed(1)+'" font-size="9" fill="var(--muted)" text-anchor="end" font-family="JetBrains Mono, monospace">'+compact(t)+'</text>');
     });
     parts.push('<line x1="'+padL+'" y1="'+baseY+'" x2="'+(W-padR)+'" y2="'+baseY+'" stroke="var(--axis)" stroke-width="1"/>');
-    for(var mi=0; mi<12; mi++){
-      var cx = padL + slot*mi + slot/2;
-      parts.push('<text x="'+cx.toFixed(1)+'" y="'+(H-7)+'" font-size="9" fill="var(--muted)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+MES_ABBR[mi]+'</text>');
-      var v = valorMensual[mi];
-      if(v>0){
-        var y = yFor(v), h = baseY-y, x0 = cx-barW/2;
-        parts.push('<rect x="'+x0.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="var(--s1)"><title>'+MES_NOMBRE[mi]+': '+compact(v)+'</title></rect>');
-        if(h>16) parts.push('<text x="'+cx.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--brand-red)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+compact(v)+'</text>');
-      }
-    }
 
-    // Línea de tendencia (regresión lineal simple) sobre los meses con compra registrada
+    // Línea de tendencia (regresión lineal simple) sobre los meses con compra registrada — se dibuja
+    // antes que las barras y sus etiquetas para que estas queden siempre encima, nunca tachadas.
     var puntos = [];
     for(var pm=0; pm<12; pm++){ if(valorMensual[pm]>0) puntos.push({x:pm, y:valorMensual[pm]}); }
     if(puntos.length > 1){
@@ -2142,7 +2133,22 @@ tr.da-sub[hidden]{display:none;}
         var x1mi = puntos[0].x, x2mi = puntos[n-1].x;
         var y1 = a + b*x1mi, y2 = a + b*x2mi;
         var cx1 = padL + slot*x1mi + slot/2, cx2 = padL + slot*x2mi + slot/2;
-        parts.push('<line x1="'+cx1.toFixed(1)+'" y1="'+yFor(y1).toFixed(1)+'" x2="'+cx2.toFixed(1)+'" y2="'+yFor(y2).toFixed(1)+'" stroke="var(--brand-red)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round"/>');
+        parts.push('<line x1="'+cx1.toFixed(1)+'" y1="'+yFor(y1).toFixed(1)+'" x2="'+cx2.toFixed(1)+'" y2="'+yFor(y2).toFixed(1)+'" stroke="var(--brand-red)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round" opacity="0.65"/>');
+      }
+    }
+
+    for(var mi=0; mi<12; mi++){
+      var cx = padL + slot*mi + slot/2;
+      parts.push('<text x="'+cx.toFixed(1)+'" y="'+(H-7)+'" font-size="9" fill="var(--muted)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+MES_ABBR[mi]+'</text>');
+      var v = valorMensual[mi];
+      if(v>0){
+        var y = yFor(v), h = baseY-y, x0 = cx-barW/2;
+        parts.push('<rect x="'+x0.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="3" fill="var(--s1)"><title>'+MES_NOMBRE[mi]+': '+compact(v)+'</title></rect>');
+        if(h>16){
+          var lx0 = cx-28, lx1 = cx+28, ly0 = y-15.5, ly1 = y+1.5;
+          parts.push('<rect x="'+lx0.toFixed(1)+'" y="'+ly0.toFixed(1)+'" width="'+(lx1-lx0).toFixed(1)+'" height="'+(ly1-ly0).toFixed(1)+'" fill="var(--surface)" opacity="0.88" rx="3"/>');
+          parts.push('<text x="'+cx.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="9" font-weight="700" fill="var(--brand-red)" text-anchor="middle" font-family="JetBrains Mono, monospace">'+compact(v)+'</text>');
+        }
       }
     }
     document.getElementById('insumosMezclaValorChart').innerHTML = parts.join('');
